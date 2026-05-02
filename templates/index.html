@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Estimasi Asuransi</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            /* Warna dasar abu-abu terang */
+            background-color: #f4f7f6;
+            
+            /* Gabungan efek cahaya pendar biru di atas + pola titik-titik (dot grid) */
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(41, 128, 185, 0.12) 0%, transparent 60%),
+                radial-gradient(#d1d8e0 1.5px, transparent 1.5px);
+            background-size: 100% 600px, 24px 24px;
+            background-repeat: no-repeat, repeat;
+            
+            font-family: 'Inter', sans-serif;
+            color: #2c3e50;
+            min-height: 100vh;
+        }
+        .app-container {
+            max-width: 1000px;
+            margin: 40px auto;
+            position: relative; /* Biar tetap di atas background */
+            z-index: 1;
+        }
+        .card-custom {
+            background: #ffffff;
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); /* Shadow dibikin lebih nge-blend */
+            overflow: hidden;
+        }
+        .form-label {
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: #5c6b7a;
+            margin-bottom: 6px;
+        }
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 1px solid #dce1e6;
+            padding: 10px 15px;
+            font-size: 0.95rem;
+            background-color: #fcfcfc;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.15);
+            background-color: #ffffff;
+        }
+        .btn-calculate {
+            background-color: #2980b9;
+            color: white;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 12px;
+            transition: all 0.3s ease;
+            border: none;
+        }
+        .btn-calculate:hover {
+            background-color: #2471a3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(41, 128, 185, 0.3);
+        }
+        .result-box {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 30px 24px;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(46, 204, 113, 0.25);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .graph-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #7f8c8d;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        .algo-badge {
+            display: inline-block;
+            background-color: rgba(41, 128, 185, 0.1);
+            color: #2980b9;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 20px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(41, 128, 185, 0.2);
+        }
+        .empty-state {
+            background-color: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(5px);
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container app-container">
+        <!-- Header -->
+        <div class="text-center mb-5">
+            <h2 class="fw-bold mb-2">Kalkulator Estimasi Asuransi Kesehatan</h2>
+            <p class="text-muted">Hitung estimasi tagihan tahunan berdasarkan profil kesehatan nasabah.</p>
+            <div class="algo-badge">
+                Powered by Backpropagation Model
+            </div>
+        </div>
+
+        <!-- BARIS ATAS: Form & Hasil Prediksi -->
+        <div class="row g-4 mb-4 align-items-stretch">
+            <!-- Kolom Kiri: Form Input -->
+            <div class="col-md-6">
+                <div class="card-custom p-4 h-100">
+                    <h5 class="fw-bold border-bottom pb-3 mb-4">Profil Nasabah</h5>
+                    <form action="/predict" method="POST">
+                        <div class="mb-3">
+                            <label class="form-label">Usia</label>
+                            <input type="number" name="age" class="form-control" required placeholder="Cth: 30">
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Jenis Kelamin</label>
+                                <select name="sex" class="form-select">
+                                    <option value="1">Laki-laki</option>
+                                    <option value="0">Perempuan</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Status Perokok</label>
+                                <select name="smoker" class="form-select">
+                                    <option value="0">Bukan Perokok</option>
+                                    <option value="1">Perokok</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Body Mass Index (BMI)</label>
+                            <input type="number" step="0.1" name="bmi" class="form-control" required placeholder="Cth: 25.5">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Jumlah Anak Ditanggung</label>
+                            <input type="number" name="children" class="form-control" required placeholder="Cth: 2">
+                        </div>
+
+                        <button type="submit" class="btn-calculate w-100">Kalkulasi Tagihan</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Hasil -->
+            <div class="col-md-6">
+                {% if usd %}
+                <div class="result-box">
+                    <p class="mb-2 fw-bold" style="color: #e8f8f5; letter-spacing: 1px;">ESTIMASI TAGIHAN TAHUNAN</p>
+                    <h1 class="fw-bold mb-3 display-5">Rp {{ idr }}</h1>
+                    <div style="font-size: 0.95rem; opacity: 0.9;">(Setara dengan USD ${{ usd }})</div>
+                </div>
+                {% elif error %}
+                <div class="alert alert-danger d-flex align-items-center justify-content-center h-100" style="border-radius: 12px; margin: 0;">
+                    <div class="text-center">
+                        <h5 class="fw-bold mb-1">Gagal memproses data</h5>
+                        <p class="mb-0">{{ error }}</p>
+                    </div>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div>
+                        <h5 class="fw-bold mb-2">Belum Ada Data</h5>
+                        <p class="mb-0" style="font-size: 0.9rem;">Silakan isi formulir di samping dan klik kalkulasi untuk melihat estimasi tagihan nasabah.</p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- BARIS BAWAH: Evaluasi Model (Full Width) -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card-custom p-4">
+                    <h5 class="fw-bold border-bottom pb-3 mb-4">Statistik Kinerja Model</h5>
+                    <div class="row g-4">
+                        <div class="col-md-6 text-center">
+                            <div class="graph-title">Mean Squared Error (MSE)</div>
+                            <img src="{{ url_for('static', filename='loss_plot.png') }}" class="img-fluid border" style="border-radius: 8px; width: 100%; max-width: 500px;" alt="Grafik MSE">
+                        </div>
+                        <div class="col-md-6 text-center">
+                            <div class="graph-title">Mean Absolute Error (MAE)</div>
+                            <img src="{{ url_for('static', filename='mae_plot.png') }}" class="img-fluid border" style="border-radius: 8px; width: 100%; max-width: 500px;" alt="Grafik MAE">
+                        </div>
+                    </div>
+                    <p class="text-muted text-center mt-4 mb-0" style="font-size: 0.85rem;">
+                        Grafik dihasilkan otomatis dari proses <i>training</i> algoritma Backpropagation.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
